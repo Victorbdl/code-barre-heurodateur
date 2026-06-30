@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Pointage</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<style>
+  :root{
+    --ink:#1c1a17;
+    --paper:#f6f3ec;
+    --rule:#cfc6b4;
+    --accent:#b5471b;
+    --accent-dim:#e7d9c6;
+    --mono: "IBM Plex Mono","SFMono-Regular",Consolas,monospace;
+    --serif: "IBM Plex Serif", Georgia, serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--mono); padding:18px 14px 30px;
+  }
+  .eyebrow{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin:0 0 4px;}
+  h1{font-family:var(--serif); font-size:18px; margin:0 0 14px; font-weight:700; border-bottom:2px solid var(--ink); padding-bottom:10px;}
+
+  .card{
+    background:#fff; border:2px solid var(--ink); border-radius:2px;
+    padding:16px 14px; text-align:center; margin-bottom:16px;
+  }
+  .block{margin-bottom:18px;}
+  .block:last-child{margin-bottom:0;}
+  .label{
+    font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:#827a6b;
+    margin-bottom:6px;
+  }
+  .value{
+    font-family:var(--serif); font-size:22px; font-weight:700; letter-spacing:.02em;
+    margin-bottom:10px;
+  }
+  .value span{color:var(--accent);}
+  svg.barcode{max-width:100%;}
+  .divider{border:none; border-top:1px solid var(--rule); margin:16px 0;}
+
+  .refresh-row{
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    margin-top:14px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:#827a6b;
+  }
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--accent); animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.25;}}
+
+  .note{
+    font-size:11px; line-height:1.55; color:#5b5448; padding-top:6px;
+  }
+  .warn{
+    margin-top:10px; padding:10px 12px; background:var(--accent-dim);
+    border-left:3px solid var(--accent); font-size:10.5px; line-height:1.5;
+  }
+</style>
+</head>
+<body>
+  <p class="eyebrow">Pointage instantané</p>
+  <h1>Date & heure scannables</h1>
+
+  <div class="card">
+    <div class="block">
+      <div class="label">Date (bascule 5h)</div>
+      <div class="value" id="dateValue">--/--/----</div>
+      <svg class="barcode" id="dateBarcode"></svg>
+    </div>
+
+    <hr class="divider">
+
+    <div class="block">
+      <div class="label">Heure</div>
+      <div class="value" id="timeValue">--:--<span>:--</span></div>
+      <svg class="barcode" id="timeBarcode"></svg>
+    </div>
+
+    <div class="refresh-row"><div class="pulse"></div> En direct</div>
+  </div>
+
+  <p class="note">Cliquez d'abord sur la cellule visée dans la feuille, puis scannez le code voulu : la valeur s'y insère directement.</p>
+  <div class="warn">
+    Entre minuit et 4h59, la date reste celle de la veille (bascule officielle à 5h00).
+  </div>
+
+<script>
+function pad(n){ return n.toString().padStart(2,'0'); }
+
+function getServiceDate(now){
+  const d = new Date(now);
+  if(d.getHours() < 5){ d.setDate(d.getDate() - 1); }
+  return d;
+}
+
+function drawBarcode(elId, value){
+  if (typeof JsBarcode === 'undefined') {
+    const el = document.getElementById(elId);
+    if(el) el.outerHTML = '<div style="padding:10px;color:#b5471b;font-size:11px;">Librairie non chargée.</div>';
+    return;
+  }
+  JsBarcode("#"+elId, value, {
+    format: "CODE128",
+    width: 1.7,
+    height: 46,
+    displayValue: true,
+    fontSize: 11,
+    margin: 3,
+    background: "#ffffff",
+    lineColor: "#1c1a17"
+  });
+}
+
+function render(){
+  const now = new Date();
+  const h = pad(now.getHours()), m = pad(now.getMinutes()), s = pad(now.getSeconds());
+  const timeStr = `${h}:${m}:${s}`;
+  document.getElementById('timeValue').innerHTML = `${h}:${m}<span>:${s}</span>`;
+  drawBarcode('timeBarcode', timeStr);
+
+  const svcDate = getServiceDate(now);
+  const dd = pad(svcDate.getDate()), mm = pad(svcDate.getMonth()+1), yyyy = svcDate.getFullYear();
+  const dateStr = `${dd}/${mm}/${yyyy}`;
+  document.getElementById('dateValue').textContent = dateStr;
+  drawBarcode('dateBarcode', dateStr);
+}
+
+Office.onReady(() => {
+  render();
+  setInterval(render, 1000);
+});
+</script>
+</body>
+</html>
